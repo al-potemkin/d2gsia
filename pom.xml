@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.d2gsi.assistant</groupId>
+    <artifactId>d2gsia</artifactId>
+    <version>1.0.0</version>
+    <name>D2GSIA</name>
+    <description>Dota 2 Game State Integration Assistant</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <javafx.version>21.0.2</javafx.version>
+        <mapstruct.vesion>1.5.5.Final</mapstruct.vesion>
+        <lombok.version>1.18.42</lombok.version>
+        <spring-cloud.version>2023.0.3</spring-cloud.version>
+        <start-class>com.d2gsia.app.D2GSIALauncher</start-class>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Spring -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- JNativeHook for global keyboard hook -->
+        <dependency>
+            <groupId>com.github.kwhat</groupId>
+            <artifactId>jnativehook</artifactId>
+            <version>2.2.2</version>
+        </dependency>
+
+        <!-- JNA — access to WinAPI -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>5.14.0</version>
+        </dependency>
+
+        <!-- JavaFX -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-swing</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+        <!-- Dota 2 GSI -->
+        <dependency>
+            <groupId>com.github.mrbean355</groupId>
+            <artifactId>dota2-gsi</artifactId>
+            <version>2.5.0</version>
+        </dependency>
+
+        <!-- Jackson -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>${lombok.version}</version>
+        </dependency>
+
+        <!-- MapStruct -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.vesion}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct-processor</artifactId>
+            <version>${mapstruct.vesion}</version>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.d2gsia.app.D2GSIALauncher</mainClass>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!-- Windows standalone: mvn clean package -Pwindows-package -->
+    <!-- Requires BellSoft Liberica Full JDK 21 (includes JavaFX) -->
+    <profiles>
+        <profile>
+            <id>windows-package</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>jpackage-windows</id>
+                                <phase>package</phase>
+                                <goals><goal>exec</goal></goals>
+                                <configuration>
+                                    <executable>jpackage</executable>
+                                    <arguments>
+                                        <argument>--type</argument><argument>exe</argument>
+                                        <argument>--name</argument><argument>D2GSIA</argument>
+                                        <argument>--app-version</argument><argument>1.0.0</argument>
+                                        <argument>--vendor</argument><argument>bless</argument>
+                                        <argument>--input</argument><argument>${project.build.directory}</argument>
+                                        <argument>--main-jar</argument><argument>${project.build.finalName}.jar</argument>
+                                        <argument>--main-class</argument><argument>com.d2gsia.app.D2GSIALauncher</argument>
+                                        <argument>--dest</argument><argument>${project.build.directory}/dist</argument>
+                                        <argument>--java-options</argument><argument>-Djava.awt.headless=false</argument>
+                                        <argument>--java-options</argument><argument>-Xms64m</argument>
+                                        <argument>--java-options</argument><argument>-Xmx256m</argument>
+                                        <argument>--win-shortcut</argument>
+                                        <argument>--win-menu</argument>
+                                        <argument>--win-dir-chooser</argument>
+                                        <argument>--icon</argument><argument>${project.basedir}/src/main/resources/icons/icon.ico</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Portable: folder with D2GSIA.exe + bundled JRE, no installer, no WiX -->
+        <!-- Build: mvn clean package verify -P windows-portable                  -->
+        <profile>
+            <id>windows-portable</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>jpackage-portable</id>
+                                <!-- verify runs AFTER package, so Spring Boot fat jar already exists -->
+                                <phase>verify</phase>
+                                <goals><goal>run</goal></goals>
+                                <configuration>
+                                    <target>
+                                        <!-- 1. Clean and prepare isolated input dir with only the fat jar -->
+                                        <delete dir="${project.build.directory}/app-input" quiet="true"/>
+                                        <mkdir dir="${project.build.directory}/app-input"/>
+                                        <copy file="${project.build.directory}/${project.build.finalName}.jar"
+                                              todir="${project.build.directory}/app-input"/>
+
+                                        <!-- 2. Clean previous dist output to avoid stale files -->
+                                        <delete dir="${project.basedir}/dist" quiet="true"/>
+
+                                        <!-- 3. Run jpackage -->
+                                        <exec executable="jpackage" failonerror="true">
+                                            <arg value="--type"/>           <arg value="app-image"/>
+                                            <arg value="--name"/>           <arg value="D2GSIA"/>
+                                            <arg value="--app-version"/>    <arg value="1.0.0"/>
+                                            <arg value="--vendor"/>         <arg value="bless"/>
+                                            <arg value="--input"/>          <arg value="${project.build.directory}/app-input"/>
+                                            <arg value="--main-jar"/>       <arg value="${project.build.finalName}.jar"/>
+                                            <arg value="--dest"/>           <arg value="${project.basedir}/dist"/>
+                                            <arg value="--java-options"/>   <arg value="-Djava.awt.headless=false"/>
+                                            <arg value="--java-options"/>   <arg value="-Xms64m"/>
+                                            <arg value="--java-options"/>   <arg value="-Xmx256m"/>
+                                            <arg value="--java-options"/>   <arg value="--add-opens=java.base/java.lang=ALL-UNNAMED"/>
+                                            <arg value="--java-options"/>   <arg value="--add-opens=java.base/java.util=ALL-UNNAMED"/>
+                                            <arg value="--icon"/>           <arg value="${project.basedir}/src/main/resources/icons/icon.ico"/>
+                                        </exec>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Lightweight .exe wrapper — no bundled JRE, requires Java 21 on target machine -->
+        <!-- Build: mvn clean package -P windows-exe                                      -->
+        <!-- Output: target/D2GSIA.exe                                                    -->
+        <profile>
+            <id>windows-exe</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.akathist.maven.plugins.launch4j</groupId>
+                        <artifactId>launch4j-maven-plugin</artifactId>
+                        <version>2.5.1</version>
+                        <executions>
+                            <execution>
+                                <id>wrap-jar</id>
+                                <phase>package</phase>
+                                <goals><goal>launch4j</goal></goals>
+                                <configuration>
+                                    <headerType>gui</headerType>
+                                    <jar>${project.build.directory}/${project.build.finalName}.jar</jar>
+                                    <outfile>${project.build.directory}/D2GSIA.exe</outfile>
+                                    <icon>${project.basedir}/src/main/resources/icons/icon.ico</icon>
+                                    <jre>
+                                        <minVersion>21</minVersion>
+                                        <requiresJdk>false</requiresJdk>
+                                        <opts>
+                                            <opt>-Djava.awt.headless=false</opt>
+                                            <opt>--enable-native-access=ALL-UNNAMED</opt>
+                                            <opt>-Xms64m</opt>
+                                            <opt>-Xmx256m</opt>
+                                        </opts>
+                                    </jre>
+                                    <versionInfo>
+                                        <fileVersion>1.0.0.0</fileVersion>
+                                        <txtFileVersion>1.0.0</txtFileVersion>
+                                        <fileDescription>D2GSIA</fileDescription>
+                                        <copyright>2026 bless</copyright>
+                                        <productVersion>1.0.0.0</productVersion>
+                                        <txtProductVersion>1.0.0</txtProductVersion>
+                                        <productName>D2GSIA</productName>
+                                        <internalName>d2gsia</internalName>
+                                        <originalFilename>D2GSIA.exe</originalFilename>
+                                    </versionInfo>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

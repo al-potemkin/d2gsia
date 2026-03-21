@@ -1,0 +1,10 @@
+target
+dist
+logs
+.env
+
+# IntelliJ project files
+.idea
+*.iml
+out
+gen

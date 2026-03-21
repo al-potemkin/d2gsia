@@ -1,0 +1,49 @@
+# D2GSIA Application Properties
+spring:
+  application:
+    name: D2GSIA
+
+ollama:
+  # Ollama Cloud API endpoint (OpenAI-compatible)
+  base-url: https://ollama.com/v1
+  # Cloud VL model – processing on Ollama servers
+  model: ${OLLAMA_AI_MODEL:qwen3-vl:235b-instruct-cloud}
+  # Ollama Cloud API key is found in the OLLAMA_API_KEY environment variable. Get it from: https://ollama.com/settings/keys
+  api-key: ${OLLAMA_API_KEY}
+  timeout-seconds: 60
+  # Path to the prompt file relative to the classpath (src/main/resources/)
+  prompt-file: prompt.md
+
+screenshot:
+  format: PNG
+  # Pause after SetForegroundWindow - OS has time to switch and draw the window
+  focus-delay-ms: 300
+  # There's a pause between pressing a key and taking a screenshot, giving the game time to react.
+  key-hold-ms: 100
+  sleep: 5000
+
+image:
+  compression:
+    # JPEG compression quality: 0.0 (minimum) - 1.0 (maximum). Default 0.4
+    quality: 0.9
+  debug:
+    # Enable saving processed images to disk: --image.debug.enabled=true
+    enabled: ${SAVE_DEBUG_IMAGES:false}
+    save-path: ./debug-images
+
+dota2:
+  # Official Dota 2 character list file (classpath)
+  heroes-file: dota2_character_list.txt
+  # Minimum Jaro-Winkler similarity threshold for fuzzy match (0.0–1.0)
+  # 0.6 – soft enough for typos, strict enough against false positives
+  hero-match-threshold: 0.6
+
+feign:
+  clients:
+    porcelain-shutter-service:
+      name: porcelain-shutter-service
+
+logging:
+  level:
+    com.bless.d2gsia: DEBUG
+    root: WARN

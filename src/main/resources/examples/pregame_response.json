@@ -1,0 +1,27 @@
+{
+  "matchId": 1000000000,
+  "teams": [
+    {
+      "teamSide": "Radiant",
+      "players": [
+        { "nickname": "Player 0", "character": "Axe" },
+        { "nickname": "Player 1", "character": "Abaddon" },
+        { "nickname": "Player 2", "character": "Alchemist" },
+        { "nickname": "Player 3", "character": "Ancient Apparition" },
+        { "nickname": "Player 4", "character": "Anti-Mage" }
+      ]
+    },
+    {
+      "teamSide": "Dire",
+      "players": [
+        { "nickname": "Player 5", "character": "Arc Warden" },
+        { "nickname": "Player 6", "character": "Bane" },
+        { "nickname": "Player 7", "character": "Batrider" },
+        { "nickname": "Player 8", "character": "Doom" },
+        { "nickname": "Player 9", "character": "Dragon Knight" }
+      ]
+    }
+  ],
+  "predictionComment": "Radiant це закриють, без шансів, можна вже дагон на перші купляти.",
+  "memeComment": "Чому знову Lich у кожній грі, це що 2018 чи 322 вже в чаті?"
+}
