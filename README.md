@@ -9,6 +9,7 @@
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://bell-sw.com/pages/downloads/#jdk-21-lts)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![JavaFX](https://img.shields.io/badge/JavaFX-21-0078D4?style=flat-square)](https://openjfx.io)
+![Ollama](https://img.shields.io/badge/Ollama-cloud_API-black?style=flat-square)
 [![Windows](https://img.shields.io/badge/Windows-10%2F11-0078D4?style=flat-square&logo=windows&logoColor=white)](https://www.microsoft.com/windows)
 
 ![Main Window](src/main/resources/docs/screenshot_main.png)
