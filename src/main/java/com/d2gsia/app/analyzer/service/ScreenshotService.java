@@ -14,7 +14,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.AWTException;
+import java.awt.Rectangle;
+import java.awt.Robot;
+import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -71,7 +74,7 @@ public class ScreenshotService {
      *
      * @return the raw bytes of the PNG screenshot
      */
-    public byte[] captureScreenOnKeyHold() {
+    public byte[] captureScreenOnKeyHold(boolean screenshotSaveEnabled) {
         log.info("Start capturing Dota 2 screenshot.");
 
         try {
@@ -86,7 +89,7 @@ public class ScreenshotService {
 
             BufferedImage screenshot = captureFullScreen();
             byte[] imageBytes = encodeToBytes(screenshot);
-            debugImageService.saveDebugImage(imageBytes, DebugImageService.CapturedImage.NEW);
+            debugImageService.saveDebugImage(imageBytes, DebugImageService.CapturedImage.NEW, screenshotSaveEnabled);
             return imageBytes;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

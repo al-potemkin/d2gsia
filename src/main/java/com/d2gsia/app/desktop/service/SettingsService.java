@@ -1,8 +1,8 @@
 package com.d2gsia.app.desktop.service;
 
 import com.d2gsia.app.desktop.model.AppSettings;
+import com.d2gsia.app.desktop.util.FolderUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.stereotype.Service;
@@ -11,28 +11,35 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SettingsService {
-
-    private static final String SETTINGS_DIR = System.getProperty("user.home") + File.separator + ".d2gsia";
-    private static final String SETTINGS_FILE = SETTINGS_DIR + File.separator + "settings.json";
 
     private final ApiKeyEncryption encryption;
     private final ObjectMapper objectMapper;
     private AppSettings cachedSettings;
+
+    private final Path settingsDir;
+    private final String settingsFile;
+
+    public SettingsService(ApiKeyEncryption encryption,
+                           ObjectMapper objectMapper) {
+        this.encryption = encryption;
+        this.objectMapper = objectMapper;
+
+        settingsDir = FolderUtil.resolveApplicationDirectory("config", SettingsService.class);
+        settingsFile = settingsDir + File.separator + "settings.json";
+    }
 
     public AppSettings loadSettings() {
         return cachedSettings != null ? cachedSettings : loadFromDisk();
     }
 
     private AppSettings loadFromDisk() {
-        File settingsFile = new File(SETTINGS_FILE);
+        File settingsFile = new File(this.settingsFile);
         if (!settingsFile.exists()) {
-            log.info("No settings file found at {}, returning defaults", SETTINGS_FILE);
+            log.info("No settings file found at {}, returning defaults", this.settingsFile);
             cachedSettings = new AppSettings();
             return cachedSettings;
         }
@@ -41,9 +48,9 @@ public class SettingsService {
             cachedSettings = objectMapper.readValue(settingsFile, AppSettings.class);
             String decrypted = encryption.decrypt(cachedSettings.getOllamaApiKey()); // Decrypt API key — transparently handles legacy plaintext values
             cachedSettings.setOllamaApiKey(decrypted);
-            log.info("Settings loaded from {}", SETTINGS_FILE);
+            log.info("Settings loaded from {}", this.settingsFile);
         } catch (IOException e) {
-            log.error("Failed to load settings from {}: {}", SETTINGS_FILE, e.getMessage(), e);
+            log.error("Failed to load settings from {}: {}", this.settingsFile, e.getMessage(), e);
             cachedSettings = new AppSettings();
         }
         return cachedSettings;
@@ -53,20 +60,19 @@ public class SettingsService {
         ensureSettingsDirExists();
         try {
             AppSettings toWrite = cloneWithEncryptedKey(settings); // Encrypt API key before writing to disk; keep original object untouched
-            objectMapper.writerWithDefaultPrettyPrinter().writeValue(new File(SETTINGS_FILE), toWrite);
+            objectMapper.writerWithDefaultPrettyPrinter().writeValue(new File(settingsFile), toWrite);
             cachedSettings = settings; // cache keeps plaintext for in-memory use
-            log.info("Settings saved to {}", SETTINGS_FILE);
+            log.info("Settings saved to {}", settingsFile);
         } catch (IOException e) {
-            log.error("Failed to save settings to {}: {}", SETTINGS_FILE, e.getMessage(), e);
+            log.error("Failed to save settings to {}: {}", settingsFile, e.getMessage(), e);
         }
     }
 
     private void ensureSettingsDirExists() {
-        Path dirPath = Paths.get(SETTINGS_DIR);
-        if (!Files.exists(dirPath)) {
+        if (!Files.exists(settingsDir)) {
             try {
-                Files.createDirectories(dirPath);
-                log.info("Created settings directory: {}", SETTINGS_DIR);
+                Files.createDirectories(settingsDir);
+                log.info("Created settings directory: {}", settingsDir);
             } catch (IOException e) {
                 log.error("Failed to create settings directory: {}", e.getMessage(), e);
             }
@@ -87,6 +93,7 @@ public class SettingsService {
     private AppSettings cloneWithEncryptedKey(AppSettings src) {
         return AppSettings.builder()
                 .ollamaApiKey(encryption.encrypt(src.getOllamaApiKey()))
+                .screenshotSaveEnabled(src.isScreenshotSaveEnabled())
                 .externalServerUrl(src.getExternalServerUrl())
                 .selectedModel(src.getSelectedModel())
                 .gsiPortLocked(src.isGsiPortLocked())

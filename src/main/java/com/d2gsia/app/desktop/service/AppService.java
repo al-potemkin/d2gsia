@@ -66,7 +66,7 @@ public class AppService {
         running = true;
         settingsService.updateEnabledState(true);
         log.info("AppService enabled");
-        executeMainFunction(new ImageProcessingSettings(port, appSetting.getOllamaApiKey(), appSetting.getSelectedModel(), appSetting.getExternalServerUrl()));
+        executeMainFunction(new ImageProcessingSettings(port, appSetting.getOllamaApiKey(), appSetting.getSelectedModel(), appSetting.getExternalServerUrl(), appSetting.isScreenshotSaveEnabled()));
         return Optional.empty();
     }
 
@@ -82,27 +82,26 @@ public class AppService {
      * @param onDisabled called on the FX thread after stop completes, or null
      */
     public void disable(Runnable onDisabled) {
-        if (!running) {
-            return;
+        if (running) {
+            running = false;
+            settingsService.updateEnabledState(false);
+            log.info("AppService disabling — stopping main function async");
+
+            transitioning.set(true);
+            notifyState(); // → UI disables controls immediately
+
+            CompletableFuture.runAsync(this::stopMainFunction)
+                    .exceptionally(ex -> {
+                        log.error("Error stopping main function: {}", ex.getMessage(), ex);
+                        return null;
+                    })
+                    .thenRun(() -> {
+                        transitioning.set(false);
+                        log.info("AppService stop complete");
+                        notifyState(); // → UI re-enables controls
+                        if (onDisabled != null) Platform.runLater(onDisabled);
+                    });
         }
-        running = false;
-        settingsService.updateEnabledState(false);
-        log.info("AppService disabling — stopping main function async");
-
-        transitioning.set(true);
-        notifyState(); // → UI disables controls immediately
-
-        CompletableFuture.runAsync(this::stopMainFunction)
-                .exceptionally(ex -> {
-                    log.error("Error stopping main function: {}", ex.getMessage(), ex);
-                    return null;
-                })
-                .thenRun(() -> {
-                    transitioning.set(false);
-                    log.info("AppService stop complete");
-                    notifyState(); // → UI re-enables controls
-                    if (onDisabled != null) Platform.runLater(onDisabled);
-                });
     }
 
     /**

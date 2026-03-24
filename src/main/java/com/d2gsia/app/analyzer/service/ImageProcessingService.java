@@ -42,7 +42,7 @@ public class ImageProcessingService {
      * @param rawBytes : The raw image bytes (any format readable by ImageIO)
      * @return the base64-encoded JPEG of the processed image
      */
-    public String process(byte[] rawBytes) {
+    public String process(byte[] rawBytes, boolean screenshotSaveEnabled) {
         BufferedImage original = decode(rawBytes);
         log.info("Original image: {}x{}", original.getWidth(), original.getHeight());
 
@@ -55,7 +55,7 @@ public class ImageProcessingService {
         byte[] compressed = compress(croppedVertically);
         log.info("Size after compression: {} KB (was ~{} KB)", compressed.length / 1024, rawBytes.length / 1024);
 
-        debugImageService.saveDebugImage(compressed, DebugImageService.CapturedImage.PROCESSED);
+        debugImageService.saveDebugImage(compressed, DebugImageService.CapturedImage.PROCESSED, screenshotSaveEnabled);
 
         return Base64.getEncoder().encodeToString(compressed);
     }

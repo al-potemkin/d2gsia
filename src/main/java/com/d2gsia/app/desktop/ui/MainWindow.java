@@ -44,7 +44,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 import javafx.stage.DirectoryChooser;
-import javafx.stage.Popup;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
@@ -54,7 +53,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
 
 import javax.swing.*;
-import java.awt.*;
+import java.awt.Desktop;
 import java.io.File;
 import java.util.List;
 import java.util.Objects;
@@ -68,7 +67,7 @@ public class MainWindow {
     private static final double FIELD_H = 36.0;
     private static final double BTN_W = 114.0;
     private static final double W = 490.0;
-    private static final double H = 650.0;
+    private static final double H = 670.0;
 
     // ─── Timings ──────────────────────────────────────────────────────
     private static final Duration NOTIFY_PAUSE = Duration.seconds(1.3);
@@ -90,6 +89,7 @@ public class MainWindow {
 
     // ─── Snapshot of persisted values (taken at populate(), used by detectAnyFieldChanged) ─
     private String snapshotDota2Path = Strings.EMPTY;
+    private boolean snapshotScreenshotSave = false;
     private String snapshotApiKey = Strings.EMPTY;
     private String snapshotModel = Strings.EMPTY;
     private String snapshotPort = Strings.EMPTY;
@@ -102,6 +102,7 @@ public class MainWindow {
     private Label apiKeyLabel, apiKeyDesc;
     private Label modelLabel, modelDesc;
     private Label portLabel, portDesc;
+    private Label screenshotSaveLabel;
     private Label autoStartLabel;
     private Label sectionLabel;
     private Label statusLabel;
@@ -114,6 +115,7 @@ public class MainWindow {
 
     // ─── Inputs ───────────────────────────────────────────────────────
     private boolean apiKeyRevealed = false;
+    private CheckBox screenshotSaveCheck;
     private ComboBox<String> modelCombo;
     private PasswordField apiKeyMasked; // spoiler — shown after Save
     private CheckBox autoStartCheck;
@@ -378,7 +380,8 @@ public class MainWindow {
                 buildUrl(),
                 buildDota2(),
                 buildPort(),
-                buildAutoStart()
+                buildAutoStart(),
+                buildScreenshotSave()
         );
         return box;
     }
@@ -596,36 +599,20 @@ public class MainWindow {
         return hbox;
     }
 
-    private Button buildHelpBtn() {
-        Button btn = new Button("?");
-        btn.getStyleClass().add("help-btn");
-        btn.setFocusTraversable(false);
+    private HBox buildScreenshotSave() {
+        screenshotSaveCheck = new CheckBox();
+        screenshotSaveCheck.getStyleClass().add("d2-checkbox");
+        screenshotSaveCheck.setFocusTraversable(false);
 
-        Popup popup = buildHelpPopup();
-        btn.setOnMouseEntered(event -> {
-            if (!popup.isShowing()) {
-                var b = btn.localToScreen(btn.getBoundsInLocal());
-                popup.show(btn, b.getMaxX() + 10, b.getMinY());
-            }
-        });
-        btn.setOnMouseExited(event -> popup.hide());
-        return btn;
-    }
+        screenshotSaveLabel = new Label(lang.get("field.screenshots.label"));
+        screenshotSaveLabel.getStyleClass().add("autostart-label");
+        screenshotSaveLabel.setWrapText(true);
+        screenshotSaveLabel.setOnMouseClicked(event ->
+                screenshotSaveCheck.setSelected(!screenshotSaveCheck.isSelected()));
 
-    private Popup buildHelpPopup() {
-        Label body = new Label(lang.get("help.gsi.body"));
-        body.getStyleClass().add("help-popup-body");
-        body.setWrapText(true);
-        body.setMaxWidth(340);
-
-        VBox container = new VBox(body);
-        container.getStyleClass().add("help-popup-container");
-        container.setMaxWidth(360);
-
-        Popup popup = new Popup();
-        popup.setAutoHide(true);
-        popup.getContent().add(container);
-        return popup;
+        HBox hbox = new HBox(10, screenshotSaveCheck, screenshotSaveLabel);
+        hbox.setAlignment(Pos.CENTER_LEFT);
+        return hbox;
     }
 
     // ─── Bottom Section — Notification ABOVE buttons ───────────────────
@@ -724,6 +711,7 @@ public class MainWindow {
             }
         }
         autoStartCheck.setSelected(appSettings.isAutoStart());
+        screenshotSaveCheck.setSelected(appSettings.isScreenshotSaveEnabled());
 
         // Port state: locked until dota2 path is set
         if (!appSettings.getDota2Path().isBlank()) {
@@ -747,12 +735,13 @@ public class MainWindow {
         // else: port stays locked, empty
 
         // Snapshot current persisted values for change detection
+        snapshotScreenshotSave = appSettings.isScreenshotSaveEnabled();
+        snapshotUrl = appSettings.getExternalServerUrl();
         snapshotApiKey = appSettings.getOllamaApiKey();
         snapshotModel = appSettings.getSelectedModel();
-        snapshotPort = appSettings.getGsiPort();
-        snapshotUrl = appSettings.getExternalServerUrl();
         snapshotDota2Path = appSettings.getDota2Path();
         snapshotAutoStart = appSettings.isAutoStart();
+        snapshotPort = appSettings.getGsiPort();
         snapshotLang = lang.getLang();
     }
 
@@ -819,13 +808,14 @@ public class MainWindow {
         }
 
         AppSettings appSettings = settings.loadSettings();
-        appSettings.setOllamaApiKey(apiKeyField.getText().trim());
         appSettings.setSelectedModel(modelCombo.getValue() != null ? modelCombo.getValue() : Strings.EMPTY);
-        appSettings.setGsiPort(currentPort);
+        appSettings.setScreenshotSaveEnabled(screenshotSaveCheck.isSelected());
         appSettings.setExternalServerUrl(urlField.getText().trim());
+        appSettings.setOllamaApiKey(apiKeyField.getText().trim());
         appSettings.setDota2Path(dota2Field.getText().trim());
         appSettings.setAutoStart(autoStartCheck.isSelected());
         appSettings.setLanguage(lang.getLang().name());
+        appSettings.setGsiPort(currentPort);
         // ── Short-circuit: if nothing changed, just show notification ──────
         boolean nothingChanged = !detectAnyFieldChanged();
         if (nothingChanged) {
@@ -1161,6 +1151,7 @@ public class MainWindow {
     // ─── Text Refresh ─────────────────────────────────────────────────
 
     private void refreshAllText() {
+        screenshotSaveLabel.setText(lang.get("field.screenshots.label"));
         autoStartLabel.setText(lang.get("field.autoStart.label"));
         dota2Field.setPromptText(lang.get("field.dota2Path.ph"));
         apiKeyField.setPromptText(lang.get("field.apiKey.ph"));
@@ -1223,6 +1214,8 @@ public class MainWindow {
      */
     private void refreshSnapshot() {
         AppSettings appSettings = settings.loadSettings();
+
+        snapshotScreenshotSave = appSettings.isScreenshotSaveEnabled();
         snapshotUrl = appSettings.getExternalServerUrl();
         snapshotApiKey = appSettings.getOllamaApiKey();
         snapshotModel = appSettings.getSelectedModel();
@@ -1304,6 +1297,7 @@ public class MainWindow {
     }
 
     private boolean detectAnyFieldChanged() {
+        boolean screenshotSaveDiff = screenshotSaveCheck.isSelected() != snapshotScreenshotSave;
         boolean apiKeyDiffers = !Objects.equals(apiKeyField.getText().trim(), snapshotApiKey);
         boolean pathDiffers = !Objects.equals(dota2Field.getText().trim(), snapshotDota2Path);
         boolean portDiffers = !Objects.equals(portField.getText().trim(), snapshotPort);
@@ -1311,15 +1305,16 @@ public class MainWindow {
         boolean autoStartDiff = autoStartCheck.isSelected() != snapshotAutoStart;
         boolean langDiffers = pendingLang != snapshotLang;
         boolean modelDiffers = !Objects.equals(
-                modelCombo.getValue() != null ? modelCombo.getValue() : Strings.EMPTY,
-                snapshotModel
+                snapshotModel,
+                modelCombo.getValue() != null ? modelCombo.getValue() : Strings.EMPTY
         );
-        log.debug("change detection: apiKey={} path={} port={} url={} autoStart={} lang={} model={}",
-                apiKeyDiffers, pathDiffers, portDiffers, urlDiffers, autoStartDiff, langDiffers, modelDiffers);
-        return apiKeyDiffers || pathDiffers || portDiffers || urlDiffers || autoStartDiff || langDiffers || modelDiffers;
+        log.debug("change detection: apiKey={} path={} port={} url={} autoStart={} lang={} model={} screenshotSaveDiff={}",
+                apiKeyDiffers, pathDiffers, portDiffers, urlDiffers, autoStartDiff, langDiffers, modelDiffers, screenshotSaveDiff);
+        return apiKeyDiffers || pathDiffers || portDiffers || urlDiffers || autoStartDiff || langDiffers || modelDiffers || screenshotSaveDiff;
     }
 
     private boolean detectServerConnectionChanged() {
+        boolean screenshotSaveDiff = screenshotSaveCheck.isSelected() != snapshotScreenshotSave;
         boolean apiKeyDiffers = !Objects.equals(snapshotApiKey, apiKeyField.getText().trim());
         boolean pathDiffers = !Objects.equals(snapshotDota2Path, dota2Field.getText().trim());
         boolean portDiffers = !Objects.equals(snapshotPort, portField.getText().trim());
@@ -1328,9 +1323,9 @@ public class MainWindow {
                 snapshotModel,
                 modelCombo.getValue() != null ? modelCombo.getValue() : Strings.EMPTY
         );
-        log.debug("detectServerConnectionChanged: apiKeyDiffers={}, pathDiffers={}, portDiffers={}, urlDiffers={}, modelDiffers={}",
-                apiKeyDiffers, pathDiffers, portDiffers, urlDiffers, modelDiffers);
-        return apiKeyDiffers || pathDiffers || portDiffers || urlDiffers || modelDiffers;
+        log.debug("detectServerConnectionChanged: apiKeyDiffers={}, pathDiffers={}, portDiffers={}, urlDiffers={}, modelDiffers={}, screenshotSaveDiff={}",
+                apiKeyDiffers, pathDiffers, portDiffers, urlDiffers, modelDiffers, screenshotSaveDiff);
+        return apiKeyDiffers || pathDiffers || portDiffers || urlDiffers || modelDiffers || screenshotSaveDiff;
     }
 
     /**

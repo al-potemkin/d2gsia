@@ -67,8 +67,8 @@ public class SteamLaunchService {
             return SteamLaunchResult.fail("Steam userdata directory not found: " + userdata);
         }
 
-        List<Path> localconfigs = findLocalconfigs(userdata);
-        if (localconfigs.isEmpty()) {
+        List<Path> localConfigs = findLocalConfigs(userdata);
+        if (localConfigs.isEmpty()) {
             return SteamLaunchResult.fail("No localconfig.vdf files found under: " + userdata + "\nPlease add " + LAUNCH_PARAM + " to Dota 2 launch options manually.");
         }
 
@@ -76,9 +76,9 @@ public class SteamLaunchService {
         List<String> modified = new ArrayList<>();
         boolean allReady = true;
 
-        for (Path lcf : localconfigs) {
+        for (Path lcf : localConfigs) {
             try {
-                boolean changed = patchLocalconfig(lcf);
+                boolean changed = patchLocalConfig(lcf);
                 if (changed) {
                     modified.add(lcf.toString());
                 }
@@ -165,7 +165,7 @@ public class SteamLaunchService {
      * Returns all {@code localconfig.vdf} files under
      * {@code userdata/<id>/config/localconfig.vdf}.
      */
-    private List<Path> findLocalconfigs(Path userdata) {
+    private List<Path> findLocalConfigs(Path userdata) {
         List<Path> result = new ArrayList<>();
         try (Stream<Path> ids = Files.list(userdata)) {
             ids.filter(Files::isDirectory)
@@ -190,7 +190,7 @@ public class SteamLaunchService {
      *
      * @return {@code true} if the file was modified, {@code false} if already set
      */
-    private boolean patchLocalconfig(Path lcf) throws IOException {
+    private boolean patchLocalConfig(Path lcf) throws IOException {
         Path backup = lcf.resolveSibling("localconfig.vdf.d2gsia.bak"); // Backup before modification
         if (!Files.exists(backup)) {
             Files.copy(lcf, backup, StandardCopyOption.REPLACE_EXISTING);

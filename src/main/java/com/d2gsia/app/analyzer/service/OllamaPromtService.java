@@ -10,7 +10,6 @@ import com.d2gsia.app.analyzer.model.ollama.request.ContentPart;
 import com.d2gsia.app.analyzer.model.ollama.request.ImageUrl;
 import com.d2gsia.app.analyzer.model.ollama.response.ChatCompletionResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -118,8 +117,7 @@ public class OllamaPromtService {
     private DotaAnalyst parseAndValidate(String rawContent) {
         log.info("Extracted JSON:\n{}", rawContent);
         try {
-            DotaAnalyst teams = objectMapper.readValue(rawContent, new TypeReference<>() {
-            });
+            DotaAnalyst teams = objectMapper.readValue(rawContent, DotaAnalyst.class);
             validateAiOutput(teams.getTeams());
             return teams;
         } catch (JsonProcessingException e) {

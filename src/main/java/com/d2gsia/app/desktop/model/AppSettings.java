@@ -19,6 +19,7 @@ public class AppSettings {
     private String dota2Path = Strings.EMPTY;
     private boolean enabled = false;
     private boolean autoStart = false;
+    private boolean screenshotSaveEnabled = false;
     private boolean gsiPortLocked = false;
     private String language = "EN";
 }

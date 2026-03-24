@@ -19,15 +19,15 @@ public class AnalyticsService {
     private final OllamaPromtService ollamaPromtService;
     private final Dota2ValidationService validationService;
 
-    public DotaAnalyst captureAndAnalyze(String ollamaApiKey, String model) {
+    public DotaAnalyst captureAndAnalyze(String ollamaApiKey, String model, boolean screenshotSaveEnabled) {
         log.info("=== Start screen analysis ===");
 
         // Step 1: Activates Dota 2 window and capture a screenshot while programmatically holding down the ~|` key
-        byte[] base64Screenshot = screenshotService.captureScreenOnKeyHold();
+        byte[] base64Screenshot = screenshotService.captureScreenOnKeyHold(screenshotSaveEnabled);
         log.info("Screenshot captured successfully");
 
         // Step 2: Process and compress the image
-        String compressedImage = imageProcessingService.process(base64Screenshot);
+        String compressedImage = imageProcessingService.process(base64Screenshot, screenshotSaveEnabled);
         log.info("Screenshot processed successfully");
 
         // Step 3: Send to Ollama and receive a response

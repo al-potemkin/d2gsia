@@ -12,11 +12,13 @@ public class ImageProcessingSettings {
     private String ollamaApiKey;
     private String selectedModel;
     private URI baseUrl;
+    private boolean screenshotSaveEnabled;
 
-    public ImageProcessingSettings(String port, String ollamaApiKey, String selectedModel, String externalServerUrl) {
+    public ImageProcessingSettings(String port, String ollamaApiKey, String selectedModel, String externalServerUrl, boolean screenshotSaveEnabled) {
         this.port = Integer.parseInt(port);
         this.ollamaApiKey = ollamaApiKey;
         this.selectedModel = selectedModel.endsWith(CLOUD) ? selectedModel : selectedModel.concat(CLOUD);
         this.baseUrl = URI.create(externalServerUrl);
+        this.screenshotSaveEnabled = screenshotSaveEnabled;
     }
 }

@@ -25,16 +25,18 @@ public class GSIServerManager {
                                 gameState,
                                 settings.getOllamaApiKey(),
                                 settings.getSelectedModel(),
-                                settings.getBaseUrl()
+                                settings.getBaseUrl(),
+                                settings.isScreenshotSaveEnabled()
                         )
-                );
+                )
+                .setErrorHandler((throwable, json) -> log.warn("[GSIServerManager]: {}", throwable));
         gsiServer.startAsync();
 
         log.info("Dota 2 GSI server launched on {} port", settings.getPort());
     }
 
     @PreDestroy
-    public void stopGsiServer() {
+    public synchronized void stopGsiServer() {
         if (gsiServer != null) {
             log.info("Stopping GSI server...");
             gsiServer.stop(5_000L, 5_000L); // stop() takes a timeout in milliseconds to wait for completion
