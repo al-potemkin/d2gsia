@@ -50,7 +50,7 @@ public class PlayingGameStateListener {
         if (matchId != null && !activeMatchIds.contains(matchId)) {
             activeMatchIds.add(matchId);
             DotaAnalyst gameInfo = analyticsService.captureAndAnalyze(ollamaApiKey, model, screenshotSaveEnabled);
-            log.info("PlayingGameStateListener, PreGame: {}", gameInfo);
+            log.info("PlayingGameStateListener, matchId: {}, PreGame: {}", matchId, gameInfo);
             telegramBotFeign.startVote(feignClientPath, feignMapper.toMatchStartRequest(gameInfo, matchId));
         }
 
@@ -58,7 +58,7 @@ public class PlayingGameStateListener {
 
     private void reportResultsOfMatch(String matchId, Team winningTeam, URI feignClientPath) {
         if (matchId != null && activeMatchIds.contains(matchId)) {
-            log.info("PlayingGameStateListener, PostGame: {}", winningTeam.name());
+            log.info("PlayingGameStateListener, matchId: {}, PostGame: {}", matchId, winningTeam.name());
             activeMatchIds.remove(matchId);
             telegramBotFeign.summarizeVote(
                     feignClientPath,

@@ -58,7 +58,7 @@ public class ScreenshotService {
     /**
      * The pause between pressing a key and taking a screenshot allows the game time to react.
      */
-    @Value("${screenshot.key-hold-ms:150}")
+    @Value("${screenshot.key-hold-ms:200}")
     private long keyHoldMs;
 
     @Value("${screenshot.format:PNG}")
@@ -78,12 +78,12 @@ public class ScreenshotService {
         log.info("Start capturing Dota 2 screenshot.");
 
         try {
-            Thread.sleep(sleepBeforeCapture);
+            Thread.sleep(sleepBeforeCapture); // Wait for the match entry animation to complete after character drafting. Set this value higher on slower computers.
 
             User32 user32 = User32.INSTANCE;
             HWND dota2Hwnd = findDota2Window(user32);
-
             activateWindow(user32, dota2Hwnd);
+
             pressKey(VK_YO);
             Thread.sleep(keyHoldMs);
 
