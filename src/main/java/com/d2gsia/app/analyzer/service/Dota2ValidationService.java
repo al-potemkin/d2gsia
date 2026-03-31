@@ -33,6 +33,7 @@ import java.util.List;
 public class Dota2ValidationService {
 
     private static final String UNKNOWN = "unknown";
+    private static final String SQUARE_BRACKET = "[";
 
     /**
      * Minimum similarity threshold (0.0–1.0) for a fuzzy match character.
@@ -77,17 +78,13 @@ public class Dota2ValidationService {
 
     private void validatePlayer(Player player) {
         String normalizedNickname = normalizeNickname(player.getNickname());
-        player.setNickname(normalizedNickname);
+        player.setNickname(normalizedNickname.isBlank() ? UNKNOWN : normalizedNickname);
 
         if (isUnknownCharacter(player.getCharacter())) {
             // AI returned null / empty string / "unknown" — set to Unknown if there is a nickname
-            if (!normalizedNickname.isBlank()) {
-                log.warn("Character is not defined for player '{}' - set '{}'",
-                        normalizedNickname, UNKNOWN);
-                player.setCharacter(UNKNOWN);
-            } else {
-                log.warn("The character and nickname are missing - leave them as is.");
-            }
+            log.warn("Character is not defined for player '{}' - set '{}'",
+                    player.getNickname(), UNKNOWN);
+            player.setCharacter(UNKNOWN);
             return;
         }
 
@@ -114,6 +111,9 @@ public class Dota2ValidationService {
     private String normalizeNickname(String nickname) {
         if (nickname == null) {
             return Strings.EMPTY;
+        }
+        if (nickname.contains(SQUARE_BRACKET)) {
+            nickname = nickname.replaceAll("\\s*\\[[^\\[]*$", Strings.EMPTY);
         }
         return nickname.strip().replaceAll("\\s{2,}", " ");
     }
