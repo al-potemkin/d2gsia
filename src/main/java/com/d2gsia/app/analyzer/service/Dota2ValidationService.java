@@ -3,6 +3,8 @@ package com.d2gsia.app.analyzer.service;
 import com.d2gsia.app.analyzer.model.Player;
 import com.d2gsia.app.analyzer.model.Team;
 import jakarta.annotation.PostConstruct;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -71,7 +74,10 @@ public class Dota2ValidationService {
      * @param teams - list of commands from the AI
      */
     public void validate(List<Team> teams) {
-        teams.forEach(team -> team.getPlayers().forEach(this::validatePlayer));
+        teams.forEach(team -> {
+            team.getPlayers().forEach(this::validatePlayer);
+            team.setTeamSide(resolveTeamSide(team.getTeamSide()));
+        });
     }
 
     // ── Player Validation ──────────────────────────────────────────────────────
@@ -118,6 +124,41 @@ public class Dota2ValidationService {
         return nickname.strip().replaceAll("\\s{2,}", " ");
     }
 
+    // ── Team side: fuzzy match ────────────────────────────────────────────────
+
+    private String resolveTeamSide(String raw) {
+        // 1. Exact match
+        for (TeamSide side : TeamSide.values()) {
+            for (String alias : side.getAliases()) {
+                if (alias.equalsIgnoreCase(raw.strip())) {
+                    return side.getSideName();
+                }
+            }
+        }
+
+        // 2. Fuzzy match — looking for maximum similarity
+        String bestMatch = null;
+        double bestScore = 0.0;
+
+        for (String alias : Arrays.stream(TeamSide.values()).flatMap(teamSide -> teamSide.getAliases().stream()).toList()) {
+            double score = jaroWinkler(raw.strip().toLowerCase(), alias.toLowerCase());
+            if (score > bestScore) {
+                bestScore = score;
+                bestMatch = alias;
+            }
+        }
+
+        if (bestScore >= heroMatchThreshold) {
+            log.info("Fuzzy match of team name: '{}' → '{}' (similarity: {})", raw, bestMatch, bestScore);
+            return TeamSide.getSideNameByAlias(bestMatch);
+        }
+
+        // 3. Not recognized - leave original string
+        log.warn("Team not recognized: '{}' (best similarity: {} < threshold: {}) — leave as is",
+                raw, bestScore, heroMatchThreshold);
+        return raw;
+    }
+
     // ── Characters: fuzzy match ────────────────────────────────────────────────
 
     /**
@@ -153,7 +194,7 @@ public class Dota2ValidationService {
         }
 
         if (bestScore >= heroMatchThreshold) {
-            log.info("Fuzzy match: '{}' → '{}' (similarity: {})", raw, bestMatch, bestScore);
+            log.info("Fuzzy match of character name: '{}' → '{}' (similarity: {})", raw, bestMatch, bestScore);
             return bestMatch;
         }
 
@@ -220,5 +261,26 @@ public class Dota2ValidationService {
 
         double m = matches;
         return (m / s1.length() + m / s2.length() + (m - transpositions / 2.0) / m) / 3.0;
+    }
+
+    @Getter
+    @AllArgsConstructor
+    private enum TeamSide {
+        RADIANT("Radiant", List.of("radiant", "light", "сяйво", "свет")),
+        DIRE("Dire", List.of("dire", "dark", "пітьма", "тьма"));
+
+        private String sideName;
+        private List<String> aliases;
+
+        public static String getSideNameByAlias(String alias) {
+            for (TeamSide side : TeamSide.values()) {
+                for (String al : side.getAliases()) {
+                    if (al.equalsIgnoreCase(alias)) {
+                        return side.getSideName();
+                    }
+                }
+            }
+            return null;
+        }
     }
 }

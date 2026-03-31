@@ -277,6 +277,8 @@ The collected information must be provided to the user in valid JSON format show
 
 Information must be used exclusively based on the image sent by the user.
 
+Players with their character information must be on the exact team they are shown on in the image.
+
 The JSON must contain 2 teams of 5 players each, with the following fields filled in:
 
 - teamSide: team side (Dire/Radiant)
